@@ -1,36 +1,43 @@
 // src/core/BaseController.js
+
 export default class BaseController {
   constructor(model) {
     this.model = model;
-    this.populateFields = this.detectRelations(model);
+    this.populateFields = this.detectRelations(model.schema);
   }
 
-  // 🔎 Détection automatique des champs ref
-  detectRelations(model) {
-    const relations = [];
+  // 🔎 Détection récursive des relations
+  detectRelations(schema, prefix = '') {
+    let relations = [];
 
-    Object.keys(model.schema.paths).forEach(path => {
-      const field = model.schema.paths[path];
+    schema.eachPath((path, schemaType) => {
+      const fullPath = prefix ? `${prefix}.${path}` : path;
 
-      if (field.options && field.options.ref) {
-        relations.push(path);
+      // Relation simple
+      if (schemaType.options?.ref) {
+        relations.push(fullPath);
       }
 
-      // Cas tableau de références
+      // Tableau de références
       if (
-        field.instance === 'Array' &&
-        field.caster &&
-        field.caster.options &&
-        field.caster.options.ref
+        schemaType.instance === 'Array' &&
+        schemaType.caster?.options?.ref
       ) {
-        relations.push(path);
+        relations.push(fullPath);
+      }
+
+      // Sous-document
+      if (schemaType.schema) {
+        relations = relations.concat(
+          this.detectRelations(schemaType.schema, fullPath)
+        );
       }
     });
 
     return relations;
   }
 
-  // 🧠 Population intelligente
+  // 🧠 Apply population
   applyPopulation(query, req) {
     const populate = req.query.populate !== 'false';
 
@@ -39,15 +46,61 @@ export default class BaseController {
     }
 
     this.populateFields.forEach(field => {
-      query.populate({
-        path: field,
-        select: '-__v',
-        options: { limit: 50 } // sécurité
-      });
+      query.populate(field);
     });
 
     return query;
   }
+
+  // 📦 Schema metadata pour frontend dynamique
+  getSchemaInfo = (req, res) => {
+    const parseSchema = (schema) => {
+      const fields = {};
+
+      schema.eachPath((path, schemaType) => {
+        if (path === '__v') return;
+
+        if (schemaType.schema) {
+          fields[path] = {
+            type: 'nested',
+            fields: parseSchema(schemaType.schema)
+          };
+        } else if (schemaType.instance === 'Array') {
+
+          if (schemaType.schema) {
+            fields[path] = {
+              type: 'array-nested',
+              fields: parseSchema(schemaType.schema)
+            };
+          } else {
+            fields[path] = {
+              type: 'array',
+              of: schemaType.caster.instance
+            };
+          }
+
+        } else if (schemaType.options?.enum) {
+          fields[path] = {
+            type: 'enum',
+            values: schemaType.options.enum
+          };
+        } else if (schemaType.options?.ref) {
+          fields[path] = {
+            type: 'relation',
+            ref: schemaType.options.ref
+          };
+        } else {
+          fields[path] = {
+            type: schemaType.instance.toLowerCase()
+          };
+        }
+      });
+
+      return fields;
+    };
+
+    res.json(parseSchema(this.model.schema));
+  };
 
   getAll = async (req, res) => {
     try {
@@ -71,6 +124,7 @@ export default class BaseController {
     }
   };
 
+
   getOne = async (req, res) => {
     try {
       const item = await this.model.findById(req.params.id);
@@ -81,45 +135,33 @@ export default class BaseController {
   };
 
   create = async (req, res) => {
-    console.log("create");
     try {
       const item = await this.model.create(req.body);
       res.status(201).json(item);
     } catch (e) {
-      res.status(400).json({ error: e.message });
+      res.status(400).json(e.message);
     }
   };
 
   update = async (req, res) => {
-    console.log("UPDATE HIT");
-    console.log("Params:", req.params);
-    console.log("Body:", req.body);
-
     try {
       const item = await this.model.findByIdAndUpdate(
         req.params.id,
         req.body,
         { new: true }
       );
-
-      console.log("Updated item:", item);
-
       res.json(item);
     } catch (e) {
-      console.error("UPDATE ERROR:", e);
-      res.status(400).json({ error: e.message });
+      res.status(400).json(e.message);
     }
   };
-
 
   delete = async (req, res) => {
-      console.log("delete");
     try {
       await this.model.findByIdAndDelete(req.params.id);
-      res.json({ message: 'Supprimé' });
+      res.json({ message: 'Deleted' });
     } catch (e) {
-      res.status(400).json({ error: e.message });
+      res.status(400).json(e.message);
     }
   };
-
 }

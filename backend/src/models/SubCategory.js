@@ -1,3 +1,4 @@
+// models/SubCategory.js
 import mongoose from 'mongoose';
 
 const SubCategorySchema = new mongoose.Schema({

@@ -2,76 +2,99 @@
 
 <div *ngFor="let field of fields">
 
-  <!-- TEXT -->
-  <input *ngIf="field.type === 'text'"
-         [(ngModel)]="form[field.name]"
-         [placeholder]="field.name" />
+  <div *ngIf="field.type === 'text' && (!schema[field.name] || schema[field.name]?.type === 'text')">
+    <input [(ngModel)]="form[field.name]" [placeholder]="field.name" />
+  </div>
 
-  <!-- RELATION -->
-  <select *ngIf="field.type === 'relation'"
-          [(ngModel)]="form[field.name]">
+  <div *ngIf="schema[field.name]?.type === 'enum'">
+    <label>{{ field.name }} : </label>
+    <select [(ngModel)]="form[field.name]">
+      <option *ngFor="let val of schema[field.name]?.values" [value]="val">
+        {{ val }}
+      </option>
+    </select>
+  </div>
 
-    <option *ngFor="let r of relationsData[field.name]"
-            [value]="r._id">
+  <div *ngIf="schema[field.name]?.type === 'array'">
+    <label>{{ field.name }}</label>
+    <div *ngFor="let item of form[field.name]; let i = index">
+      <input [(ngModel)]="form[field.name][i]" />
+      <button type="button" (click)="removeArrayItem(field.name, i)">X</button>
+    </div>
+    <button type="button" (click)="addArrayItem(field.name)">+ Ajouter (liste)</button>
+  </div>
 
-      {{ r.name || r.label }}
-    </option>
+  <div *ngIf="schema[field.name]?.type === 'array-nested'">
+    <label>{{ field.name }}</label>
+    <div *ngFor="let item of form[field.name]; let i = index" style="border: 1px solid #ccc; padding: 5px; margin-bottom: 5px;">
+      <div *ngFor="let sub of schema[field.name]?.fields | keyvalue">
+        <input [(ngModel)]="form[field.name][i][sub.key]" [placeholder]="sub.key" />
+      </div>
+      <button type="button" (click)="removeArrayItem(field.name, i)">Supprimer cet élément</button>
+    </div>
+    <button type="button" (click)="addArrayItem(field.name)">+ Ajouter à la liste complexe</button>
+  </div>
 
-  </select>
+  <div *ngIf="schema[field.name]?.type === 'nested'">
+    <label>{{ field.name }} (Objet)</label>
+    <div *ngFor="let sub of schema[field.name]?.fields | keyvalue">
+      <input
+        [ngModel]="getNestedValue(field.name, sub.key)"
+        (ngModelChange)="setNestedValue(field.name, sub.key, $event)"
+        [placeholder]="sub.key" />
+    </div>
+  </div>
 
 </div>
 
-<button type="button" (click)="submit()">Ajouter</button>
+<button type="button" (click)="submit()" style="margin-top: 20px;">Créer l'entrée</button>
 
 <hr>
 
-<table border="1">
-  <tr>
-    <th *ngFor="let field of fields">{{ field.name }}</th>
-    <th>Actions</th>
-  </tr>
+<table border="1" width="100%">
+  <thead>
+    <tr>
+      <th *ngFor="let field of fields">{{ field.name }}</th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr *ngFor="let item of items">
+      <td *ngFor="let field of fields">
+        <span *ngIf="item[field.name]?._id; else simpleVal">
+          {{ item[field.name]?.name || item[field.name]?.label || item[field.name]?._id }}
+        </span>
 
-  <tr *ngFor="let item of items">
-    <td *ngFor="let field of fields">
-      <!-- Si relation -->
-      <span *ngIf="item[field.name]?._id">
-        {{ item[field.name].name || item[field.name].label }}
-      </span>
+        <ng-template #simpleVal>
+          {{ (item[field.name] && typeof(item[field.name]) === 'object') ? '(Objet)' : item[field.name] }}
+        </ng-template>
+      </td>
 
-      <!-- Si simple -->
-      <span *ngIf="!item[field.name]?._id">
-        {{ item[field.name] }}
-      </span>
-    </td>
-
-    <td>
-      <button type="button" (click)="edit(item)">Modifier</button>
-      <button type="button" (click)="delete(item._id)">Supprimer</button>
-    </td>
-  </tr>
+      <td>
+        <button type="button" (click)="edit(item)">Modifier</button>
+        <button type="button" (click)="delete(item._id)">Supprimer</button>
+      </td>
+    </tr>
+  </tbody>
 </table>
 
-<div *ngIf="editingItem">
-  <h3>Modifier</h3>
+<hr>
+
+<div *ngIf="editingItem" style="background: #f9f9f9; padding: 15px; border: 1px solid blue;">
+  <h3>Modifier l'élément</h3>
 
   <div *ngFor="let field of fields">
+    <label>{{ field.name }} : </label>
+    
+    <input *ngIf="field.type === 'text'" [(ngModel)]="editingItem[field.name]" />
 
-    <!-- TEXT -->
-    <input *ngIf="field.type === 'text'"
-           [(ngModel)]="editingItem[field.name]" />
-
-    <!-- RELATION -->
-    <select *ngIf="field.type === 'relation'"
-            [(ngModel)]="editingItem[field.name]">
-
-      <option *ngFor="let r of relationsData[field.name]"
-              [value]="r._id">
+    <select *ngIf="field.type === 'relation'" [(ngModel)]="editingItem[field.name]">
+      <option *ngFor="let r of relationsData[field.name]" [value]="r._id">
         {{ r.name || r.label }}
       </option>
-
     </select>
-
   </div>
 
-  <button type="button" (click)="save()">Enregistrer</button>
+  <button type="button" (click)="save()">Enregistrer les modifications</button>
+  <button type="button" (click)="editingItem = null">Annuler</button>
 </div>

@@ -22,27 +22,54 @@ export class GenericListComponent implements OnInit {
 
   constructor(private service: BaseService<any>) {}
 
-  ngOnInit() {
-    this.load();
-    this.loadRelations();
-  }
 
   load() {
     this.service.getAll(this.endpoint)
       .subscribe(data => this.items = data);
   }
+  schema: any = {};
 
-  loadRelations() {
-    this.fields.forEach(field => {
-      if (field.type === 'relation') {
-        this.service.getAll(field.endpoint)
-          .subscribe(data => {
-            console.log("Relations chargées pour", field.name, data);
-            this.relationsData[field.name] = data;
-          });
-      }
-    });
+  ngOnInit() {
+    this.loadSchema();
+    this.load();
   }
+
+  loadSchema() {
+    this.service.getAll(this.endpoint + '/schema')
+      .subscribe(data => {
+        this.schema = data;
+      });
+  }
+
+  // Array handlers
+  addArrayItem(field: string) {
+    this.form[field] ??= [];
+    this.form[field].push({});
+  }
+
+  removeArrayItem(field: string, index: number) {
+    this.form[field]?.splice(index, 1);
+  }
+
+  // Nested setter
+  getNestedValue(parent: string, child: string | number | symbol): any {
+    if (!this.form[parent]) return '';
+    return this.form[parent][child as string];
+  }
+
+  setNestedValue(parent: string, child: string | number | symbol, value: any): void {
+    if (!this.form[parent]) {
+      this.form[parent] = {};
+    }
+    this.form[parent][child as string] = value;
+  }
+
+  typeof(obj: any): string {
+    return typeof obj;
+  }
+
+
+
 
   submit() {
     this.service.create(this.endpoint, this.form)
