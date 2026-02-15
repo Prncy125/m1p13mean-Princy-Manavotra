@@ -10,83 +10,77 @@ import { BaseService } from '../../services/base.service';
   templateUrl: './generic-list.component.html',
   styleUrls: ['./generic-list.component.css']
 })
+
 export class GenericListComponent implements OnInit {
 
   @Input() endpoint!: string;
-  @Input() fields!: any[];
 
   items: any[] = [];
+  schema: any = {};
   form: any = {};
   editingItem: any = null;
   relationsData: any = {};
 
   constructor(private service: BaseService<any>) {}
 
+  ngOnInit() {
+    this.loadSchema();
+  }
+
+  loadSchema() {
+    this.service.getSchema(this.endpoint)
+      .subscribe(schema => {
+        this.schema = schema;
+        this.initializeForm();
+        this.load();
+        this.loadRelations();
+      });
+  }
+
+  initializeForm() {
+    Object.keys(this.schema).forEach(key => {
+
+      const field = this.schema[key];
+
+      if (field.type === 'array-primitive') {
+        this.form[key] = [];
+      }
+
+      if (field.type === 'array-nested') {
+        this.form[key] = [];
+      }
+
+      if (field.type === 'nested') {
+        this.form[key] = {};
+      }
+    });
+  }
 
   load() {
     this.service.getAll(this.endpoint)
       .subscribe(data => this.items = data);
   }
-  schema: any = {};
 
-  ngOnInit() {
-    this.loadSchema();
-    this.load();
+  loadRelations() {
+    Object.keys(this.schema).forEach(key => {
+
+      if (this.schema[key].type === 'relation') {
+
+        const ref = this.schema[key].ref.toLowerCase() + 's';
+
+        this.service.getAll(ref)
+          .subscribe(data => {
+            this.relationsData[key] = data;
+          });
+      }
+    });
   }
-
-  loadSchema() {
-    this.service.getAll(this.endpoint + '/schema')
-      .subscribe(data => {
-        this.schema = data;
-      });
-  }
-
-  // Array handlers
-  addArrayItem(field: string) {
-    this.form[field] ??= [];
-    this.form[field].push({});
-  }
-
-  removeArrayItem(field: string, index: number) {
-    this.form[field]?.splice(index, 1);
-  }
-
-  // Nested setter
-  getNestedValue(parent: string, child: string | number | symbol): any {
-    if (!this.form[parent]) return '';
-    return this.form[parent][child as string];
-  }
-
-  setNestedValue(parent: string, child: string | number | symbol, value: any): void {
-    if (!this.form[parent]) {
-      this.form[parent] = {};
-    }
-    this.form[parent][child as string] = value;
-  }
-
-  typeof(obj: any): string {
-    return typeof obj;
-  }
-
-
-
 
   submit() {
     this.service.create(this.endpoint, this.form)
       .subscribe(() => {
         this.form = {};
-        this.load();
-      });
-  }
-
-  edit(item: any) {
-    this.editingItem = { ...item };
-  }
-
-  save() {
-    this.service.update(this.endpoint, this.editingItem._id, this.editingItem)
-      .subscribe(() => {
-        this.editingItem = null;
+        this.initializeForm();
         this.load();
       });
   }
@@ -94,5 +88,13 @@ export class GenericListComponent implements OnInit {
   delete(id: string) {
     this.service.delete(this.endpoint, id)
       .subscribe(() => this.load());
+  }
+
+  stringify(value: any): string {
+    if (!value) return '';
+    if (typeof value === 'object') {
+      return JSON.stringify(value);
+    }
+    return value;
   }
 }

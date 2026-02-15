@@ -17,6 +17,20 @@ import taskController from '../controllers/task.controller.js';
 
 const router = express.Router();
 
+
+router.get('/users/schema', userController.getSchemaInfo);
+router.get('/products/schema', productController.getSchemaInfo);
+router.get('/category/schema', categoryController.getSchemaInfo);
+router.get('/subcategory/schema', subCategoryController.getSchemaInfo);
+router.get('/projects/schema', projectController.getSchemaInfo);
+router.get('/invoices/schema', invoiceController.getSchemaInfo);
+router.get('/authors/schema', authorController.getSchemaInfo);
+router.get('/books/schema', bookController.getSchemaInfo);
+router.get('/warehouses/schema', warehouseController.getSchemaInfo);
+router.get('/tasks/schema', taskController.getSchemaInfo);
+
+
+
 // Users
 router.get('/users', userController.getAll);
 router.get('/users/:id', userController.getOne);
@@ -46,6 +60,7 @@ router.post('/subcategory', subCategoryController.create);
 router.put('/subcategory/:id', subCategoryController.update);
 router.delete('/subcategory/:id', subCategoryController.delete);
 
+
 // ========================
 // COMPLEX CASES
 // ========================
@@ -62,6 +77,7 @@ router.post('/invoices', invoiceController.create);
 router.put('/invoices/:id', invoiceController.update);
 router.delete('/invoices/:id', invoiceController.delete);
 
+
 // 3️⃣ Author / Book (relations)
 router.get('/authors', authorController.getAll);
 router.post('/authors', authorController.create);
@@ -72,6 +88,8 @@ router.get('/books', bookController.getAll);
 router.post('/books', bookController.create);
 router.put('/books/:id', bookController.update);
 router.delete('/books/:id', bookController.delete);
+
+
 
 // 4️⃣ Warehouse (imbrication profonde)
 router.get('/warehouses', warehouseController.getAll);
@@ -84,5 +102,7 @@ router.get('/tasks', taskController.getAll);
 router.post('/tasks', taskController.create);
 router.put('/tasks/:id', taskController.update);
 router.delete('/tasks/:id', taskController.delete);
+
+
 
 export default router;

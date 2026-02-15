@@ -54,46 +54,62 @@ export default class BaseController {
 
   // 📦 Schema metadata pour frontend dynamique
   getSchemaInfo = (req, res) => {
+
     const parseSchema = (schema) => {
       const fields = {};
 
       schema.eachPath((path, schemaType) => {
+
         if (path === '__v') return;
 
-        if (schemaType.schema) {
+        // RELATION
+        if (schemaType.options?.ref) {
           fields[path] = {
-            type: 'nested',
-            fields: parseSchema(schemaType.schema)
+            type: 'relation',
+            ref: schemaType.options.ref
           };
-        } else if (schemaType.instance === 'Array') {
+          return;
+        }
 
+        // ENUM
+        if (schemaType.options?.enum) {
+          fields[path] = {
+            type: 'enum',
+            values: schemaType.options.enum
+          };
+          return;
+        }
+
+        // ARRAY
+        if (schemaType.instance === 'Array') {
           if (schemaType.schema) {
             fields[path] = {
               type: 'array-nested',
               fields: parseSchema(schemaType.schema)
             };
           } else {
+            const casterType = schemaType.caster ? schemaType.caster.instance.toLowerCase() : 'mixed';
             fields[path] = {
-              type: 'array',
-              of: schemaType.caster.instance
+              type: 'array-primitive',
+              of: casterType
             };
           }
-
-        } else if (schemaType.options?.enum) {
-          fields[path] = {
-            type: 'enum',
-            values: schemaType.options.enum
-          };
-        } else if (schemaType.options?.ref) {
-          fields[path] = {
-            type: 'relation',
-            ref: schemaType.options.ref
-          };
-        } else {
-          fields[path] = {
-            type: schemaType.instance.toLowerCase()
-          };
         }
+
+
+        // NESTED OBJECT
+        if (schemaType.schema) {
+          fields[path] = {
+            type: 'nested',
+            fields: parseSchema(schemaType.schema)
+          };
+          return;
+        }
+
+        // PRIMITIFS
+        fields[path] = {
+          type: schemaType.instance.toLowerCase()
+        };
       });
 
       return fields;
@@ -101,6 +117,7 @@ export default class BaseController {
 
     res.json(parseSchema(this.model.schema));
   };
+
 
   getAll = async (req, res) => {
     try {

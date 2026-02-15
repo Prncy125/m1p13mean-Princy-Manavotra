@@ -8,7 +8,7 @@ import { GenericListComponent } from '../components/generic-list/generic-list.co
     <h2>Warehouses</h2>
     <app-generic-list
       endpoint="warehouses"
-      [fields]="fields">
+    >
     </app-generic-list>
   `
 })

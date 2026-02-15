@@ -27,5 +27,10 @@ export class BaseService<T> {
   delete(endpoint: string, id: string) {
     return this.http.delete(this.api + endpoint + '/' + id);
   }
+
+  getSchema(endpoint: string) {
+    return this.http.get<any>(this.api + endpoint + '/schema');
+  }
+
 }
 
