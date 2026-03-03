@@ -9,7 +9,6 @@ import { ActivatedRoute } from '@angular/router';
   standalone: true,
   imports: [GenericListComponent],
   template: `
-    <h2>Edit User</h2>
     <app-generic-list
       endpoint="users"
       [fields]="fields"
@@ -40,7 +39,7 @@ export class UsersEditPage {
   fields = [
     { name: 'name', type: 'text' },
     { name: 'email', type: 'text' },
-    { name: 'role', type: 'select', options: ['ADMIN', 'VENDEUR', 'ACHETEUR'] },
+    { name: 'role', type: 'select', options: ['VENDEUR', 'ACHETEUR'] },
     { name: 'avatar', type: 'image' }
 
   ];

@@ -259,8 +259,8 @@ export class GenericListComponent implements OnInit {
     this.service.getAllWithParams(this.endpoint, flatParams)
       .subscribe(data => {
         this.items = [...data];
-        this.cdr.detectChanges();
-      });
+        ;this.cdr.detectChanges();
+      })
   }
 
   resetSearch() {

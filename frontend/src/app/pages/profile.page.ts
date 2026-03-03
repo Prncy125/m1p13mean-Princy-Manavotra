@@ -27,7 +27,7 @@ import { RouterModule } from '@angular/router';
     
       <hr>
 
-      <a routerLink="/cart">Modifier profil###</a>
+      <a routerLink="/users/:id/edit">Modifier profil</a>
 
 
         <!-- 🔹 Lien conditionnel si admin -->

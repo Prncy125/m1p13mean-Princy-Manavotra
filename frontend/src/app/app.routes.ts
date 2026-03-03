@@ -47,7 +47,7 @@ export const routes: Routes = [
 
       // =============================
       // VENDEUR - ACHETEUR
-      // =============================
+      // =============================                             
       { path: 'product', component: ProductPage },
       { path: 'users/:id/edit', component: UsersEditPage },
 
